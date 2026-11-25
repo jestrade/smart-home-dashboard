@@ -9,6 +9,7 @@
     "local:web": "npm --prefix web run dev:local",
     "emulators": "firebase emulators:start --only auth,firestore,functions",
     "build": "npm --prefix web run build",
-    "deploy": "firebase deploy --only functions,hosting,firestore"
+    "deploy": "firebase deploy --only functions,hosting,firestore",
+    "check:browser": "npm --prefix web run check:browser"
   }
 }

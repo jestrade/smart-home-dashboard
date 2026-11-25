@@ -15,3 +15,7 @@ bridge/config.json
 
 # The household configuration (house plan, cars, photos, name). See home.example/.
 /home/
+
+# Playwright
+test-results/
+playwright-report/
