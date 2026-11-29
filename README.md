@@ -134,6 +134,24 @@ Create `functions/src/providers/<name>.js` exporting `{ id, requiredConfig, conf
 (plus `oauth` if it uses OAuth), register it in `providers/index.js`, and add its form to `web/src/providers.ts`.
 `listDevices` returns normalized devices: `{ providerId, name, type, online, state, capabilities, meta }`.
 
+## Analytics (optional)
+
+The dashboard can report usage to Google Analytics 4. It is off until you set a measurement ID:
+
+1. In GA4 create a Web data stream (Admin → Data streams) and copy its ID (`G-…`).
+2. Put it in `web/.env.local` as `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX` (the value shown is a placeholder and is ignored), then rebuild.
+
+With no ID, no script is loaded and nothing is sent. If the script is blocked by an ad blocker, the app works as usual.
+
+| Event | When | Parameters |
+|---|---|---|
+| `page_view` | First load and every tab change | `page_path` (`/home`, `/energy`, `/vehicle`, `/charger`, `/solar`, `/integrations`, `/activity`), `page_location`, `page_title` |
+| `button_click` | Any button is pressed | `route` (the tab), `button_label` (its `data-track` value, `aria-label` or text, max 60 characters), `button_id` (its `data-track` value or `id`, if any) |
+
+To report on the click parameters, register `route`, `button_label` and `button_id` as custom dimensions in GA4 (Admin → Custom definitions, event scope). To give a button a stable name, add `data-track="my-button"` to it.
+Events contain no names, emails or device identifiers, and ad personalization and Google signals are disabled.
+Because labels come from the button text, avoid putting personal data in the text of a button.
+
 ## Security notes
 
 - Unlocking the car or a door asks for confirmation in the UI; every command is logged in **Activity** with who sent it.

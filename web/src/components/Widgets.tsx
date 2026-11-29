@@ -238,7 +238,7 @@ function LocationPicker({ onPick, onCancel }: { onPick: (l: WeatherLocation) => 
         <ul className="loc-results">
           {results.map((r) => (
             <li key={`${r.lat},${r.lon}`}>
-              <button onClick={() => onPick({ name: r.name, lat: r.lat, lon: r.lon })}>
+              <button data-track="location-pick" onClick={() => onPick({ name: r.name, lat: r.lat, lon: r.lon })}>
                 <b>{r.name}</b> <span className="fine">{r.detail}</span>
               </button>
             </li>

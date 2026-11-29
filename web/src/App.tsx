@@ -14,6 +14,7 @@ import { Icon } from './components/Icon';
 import { useStored } from './components/Collapse';
 import type { Run } from './components/DeviceCard';
 import { providerMeta } from './providers';
+import { trackPageView } from './analytics';
 import type {
   AccessStatus, ActivityEvent, AppUser, Device, DevicePrefs, HomeLayout, IntegrationStatus, ProviderId,
 } from './types';
@@ -96,6 +97,9 @@ export default function App() {
     return () => unsubs.forEach((u) => u());
   }, [member, notify]);
 
+  // One page view per route (tab), including the first one after sign-in.
+  useEffect(() => { if (member) trackPageView(tab); }, [member, tab]);
+
   // Returning from an OAuth sign-in: ?integration=volvo&result=ok
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -160,7 +164,7 @@ export default function App() {
         </div>
         <nav className="tabs" aria-label="Sections">
           {TABS.map((t) => (
-            <button key={t.id} className={`tab ${tab === t.id ? 'selected' : ''}`} aria-current={tab === t.id ? 'page' : undefined} aria-label={t.label} title={t.label} onClick={() => go(t.id)}>
+            <button key={t.id} className={`tab ${tab === t.id ? 'selected' : ''}`} aria-current={tab === t.id ? 'page' : undefined} aria-label={t.label} data-track={`tab-${t.id}`} title={t.label} onClick={() => go(t.id)}>
               <Icon name={t.icon as 'home'} size={18} />
               <span className={t.short ? 'label-long' : undefined}>{t.label}</span>
               {t.short && <span className="label-short">{t.short}</span>}
@@ -169,15 +173,15 @@ export default function App() {
           ))}
         </nav>
         <div className="top-actions">
-          <button className="btn icon theme-btn" onClick={cycleTheme}
+          <button className="btn icon theme-btn" data-track="theme-toggle" onClick={cycleTheme}
             aria-label={`Theme: ${THEME_LABEL[theme]}. Switch to ${THEME_LABEL[THEME_NEXT[theme]]}`} title={`Theme: ${THEME_LABEL[theme]}`}>
             <Icon name={THEME_ICON[theme] as 'sun'} size={18} />
           </button>
-          <button className={`btn icon ${syncing ? 'spin' : ''}`} onClick={syncAll} disabled={syncing} aria-label="Sync all devices" title="Sync all">
+          <button className={`btn icon ${syncing ? 'spin' : ''}`} data-track="sync-all" onClick={syncAll} disabled={syncing} aria-label="Sync all devices" title="Sync all">
             <Icon name="refresh" size={18} />
           </button>
           {backend.mode === 'firebase' && (
-            <button className="btn icon" onClick={() => backend.signOut()} aria-label="Sign out" title={`Sign out ${user?.email ?? ''}`}>
+            <button className="btn icon" data-track="sign-out" onClick={() => backend.signOut()} aria-label="Sign out" title={`Sign out ${user?.email ?? ''}`}>
               <Icon name="logout" size={18} />
             </button>
           )}

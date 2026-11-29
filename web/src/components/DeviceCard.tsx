@@ -52,7 +52,7 @@ export function DeviceCard({ device, run, pending, onPrefs, rooms, handle }: {
       <div className="device-head" role="button" tabIndex={0} aria-expanded={open} aria-label={`${name}, ${summary(device)}`}
         onClick={() => setOpen(!open)} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen(!open))}>
         {handle && (
-          <button className="grip" data-dnd-handle aria-label={`Move ${name}`} {...handle} onClick={(e) => e.stopPropagation()}>
+          <button className="grip" data-track="device-move" data-dnd-handle aria-label={`Move ${name}`} {...handle} onClick={(e) => e.stopPropagation()}>
             <Icon name="grip" size={16} />
           </button>
         )}
