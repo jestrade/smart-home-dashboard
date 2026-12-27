@@ -10,6 +10,7 @@ import {
   ACTION_CAPABILITY,
   energyDay,
   getProvider,
+  HOME_TZ,
   loadConfig,
   runCommand,
   syncAll,
@@ -187,7 +188,7 @@ export const oauthCallback = onRequest({ timeoutSeconds: 60, maxInstances: 2 }, 
 export const syncDevices = callable('syncDevices', { timeoutSeconds: 120 }, async (req) => {
   await assertMember(req.auth);
   const provider = req.data?.provider;
-  return { results: provider ? [await syncProvider(provider)] : await syncAll() };
+  return { results: provider ? [await syncProvider(provider, { refresh: true })] : await syncAll({ refresh: true }) };
 });
 
 export const getEnergyDay = callable('getEnergyDay', { timeoutSeconds: 30, maxInstances: 2 }, async (req) => {
@@ -333,8 +334,10 @@ export const smartthingsWebhook = onRequest({ timeoutSeconds: 30, maxInstances: 
   res.json({});
 });
 
-export const scheduledSync = onSchedule({ schedule: 'every 15 minutes', timeoutSeconds: 300 }, async () => {
-  const results = await syncAll();
+// Once a day, just after midnight at home so each day's energy starts from its own first reading.
+// Anything fresher is on demand (syncDevices).
+export const scheduledSync = onSchedule({ schedule: 'every day 00:05', timeZone: HOME_TZ, timeoutSeconds: 300 }, async () => {
+  const results = await syncAll({ refresh: true });
   logger.info('scheduled sync', results);
   // Clean up abandoned OAuth attempts.
   const stale = await db.collection('oauthStates').where('expiresAt', '<', Date.now()).get();

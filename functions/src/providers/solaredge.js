@@ -2,7 +2,7 @@
 // Get a key in the monitoring portal: Admin → Site Access → API access (account- or site-level key).
 // Docs: https://knowledge-center.solaredge.com/sites/kc/files/se_monitoring_api.pdf
 // Quota: about 300 requests a day per key and site, 3 at a time (unverified), and the dashboard
-// syncs every 15 minutes, so each sync makes only sites/list + one overview per site.
+// can be synced on demand at any time, so each sync makes only sites/list + one overview per site.
 import { fetchJson, ProviderError } from '../lib/http.js';
 
 const API = 'https://monitoringapi.solaredge.com';

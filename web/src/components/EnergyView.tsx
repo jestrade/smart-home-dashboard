@@ -564,7 +564,7 @@ export function EnergyView({ devices, onConnect }: { devices: Device[]; onConnec
         )}
         <p className="fine">
           Daily figures for plugs and appliances start counting from the day they were first synced.
-          {loads.some((l) => l.estimated) && ' "Estimated" devices only report power, so their energy is worked out from the readings every 15 minutes.'}
+          {loads.some((l) => l.estimated) && ' "Estimated" devices only report power, so their energy only counts periods with readings less than an hour apart.'}
         </p>
         {unmetered.length > 0 && (
           <details className="data-table">

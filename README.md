@@ -40,7 +40,7 @@ Browser ──callable──▶ Cloud Functions ──▶ Tuya / Volvo / Tesla /
 - Devices from every provider are normalized into `devices/{provider_id}` with a common `state` and
   `capabilities` list, so the UI doesn't care where a device came from.
 - Commands (`sendCommand`) go through Functions, update the device doc and append to `events`.
-- `scheduledSync` refreshes all providers every 15 minutes; the ↻ button syncs on demand.
+- `scheduledSync` refreshes all providers once a day, at 00:05 in `HOME_TZ`; the ↻ button syncs on demand.
 - Access is an email allowlist in `config/access`. The first person to sign in claims the dashboard;
   add other household members to the `emails` array in the Firestore console.
 

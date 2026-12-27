@@ -63,11 +63,12 @@ export async function writeStatus(id, cfg, extra = {}) {
 // ---------- energy per day ----------
 
 // The household's time zone (functions/.env: HOME_TZ=America/New_York), for daily and hourly energy.
-const HOME_TZ = process.env.HOME_TZ || 'UTC';
+export const HOME_TZ = process.env.HOME_TZ || 'UTC';
 const localDay = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ }).format(new Date(t)); // yyyy-mm-dd
 const localHour = (t = Date.now()) =>
   `${localDay(t)}T${new Intl.DateTimeFormat('en-GB', { timeZone: HOME_TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date(t))}`; // yyyy-mm-ddTHH
 const HOURS_KEPT = 7 * 24;
+const hourMs = (h) => Date.parse(`${h}:00:00Z`); // only for comparing local hours with each other
 
 /**
  * Daily energy for devices that measure it. Devices with a running counter (energyTotalKwh) are
@@ -99,12 +100,17 @@ function trackEnergy(d, prev) {
   log.starts = Object.fromEntries(days.map((k) => [k, log.starts[k]]));
   const round = (x) => Math.max(0, Math.round(x * 1000) / 1000);
   const energyDays = days.map((day, i) => ({ day, kwh: round((i + 1 < days.length ? log.starts[days[i + 1]] : counter) - log.starts[day]) }));
-  // The same per hour (the counter at the first sync of each hour), for the last 7 days.
+  // The same per hour (the counter at the first sync of each hour), for the last 7 days. An hour is
+  // only known when the next one was read too; otherwise a day's use would land on a single hour.
   const hour = localHour(now);
   if (log.hourStarts[hour] == null) log.hourStarts[hour] = counter;
   const hours = Object.keys(log.hourStarts).sort().slice(-HOURS_KEPT);
   log.hourStarts = Object.fromEntries(hours.map((k) => [k, log.hourStarts[k]]));
-  const energyHours = hours.map((h, i) => ({ h, kwh: round((i + 1 < hours.length ? log.hourStarts[hours[i + 1]] : counter) - log.hourStarts[h]) }));
+  const energyHours = hours.flatMap((h, i) => {
+    const next = hours[i + 1];
+    if (next && hourMs(next) - hourMs(h) !== 3600_000) return [];
+    return [{ h, kwh: round((next ? log.hourStarts[next] : counter) - log.hourStarts[h]) }];
+  });
   return {
     ...d,
     state: { ...s, todayKwh: energyDays.at(-1).kwh, energyDays, energyHours, ...(estimated ? { energyEstimated: true } : {}) },
@@ -113,14 +119,19 @@ function trackEnergy(d, prev) {
   };
 }
 
-export async function syncProvider(id) {
+/** `refresh` asks providers that keep a stored report (home bridges) for a new reading first. */
+export async function syncProvider(id, { refresh = false } = {}) {
   const p = getProvider(id);
-  const cfg = await loadConfig(id);
+  let cfg = await loadConfig(id);
   if (!isConnected(p, cfg)) {
     await writeStatus(id, cfg);
     return { provider: id, skipped: true };
   }
   try {
+    if (refresh && p.refresh) {
+      await p.refresh();
+      cfg = await loadConfig(id);
+    }
     const existing = await db.collection('devices').where('provider', '==', id).get();
     const previous = new Map(existing.docs.map((doc) => [doc.id, doc.data()]));
     const devices = (await p.listDevices(cfg, ctxFor(id))).map((d) => trackEnergy(d, previous.get(deviceDocId(id, d.providerId))));
@@ -154,8 +165,8 @@ export async function syncProvider(id) {
   }
 }
 
-export async function syncAll() {
-  return Promise.all(Object.keys(providers).map(syncProvider));
+export async function syncAll(options) {
+  return Promise.all(Object.keys(providers).map((id) => syncProvider(id, options)));
 }
 
 export async function runCommand({ deviceId, action, value, email }) {

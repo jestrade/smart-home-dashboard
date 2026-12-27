@@ -3,7 +3,7 @@
 import { ProviderError } from '../lib/http.js';
 import { queueAndWait } from '../lib/bridge.js';
 
-const STALE_MS = 10 * 60 * 1000;
+const REFRESH_WAIT_MS = 45_000; // the bridge reads every blind over radio before it answers
 
 export const BLIND_TYPES = {
   1: 'Roller blind', 2: 'Venetian blind', 3: 'Roman blind', 4: 'Honeycomb blind', 5: 'Shangri-La blind',
@@ -58,18 +58,17 @@ export default {
   // Connected once the bridge has reported at least once.
   isConnected: (cfg) => Boolean(cfg.bridgeTokenHash && cfg.lastReportAt),
 
+  /** Has the bridge read every blind and report before the sync continues. */
+  async refresh() {
+    const r = await queueAndWait('motion', { action: 'refresh' }, { waitMs: REFRESH_WAIT_MS, pollMs: 1000 });
+    if (!r.ok) throw new ProviderError(r.error, 504);
+  },
+
   async listDevices(cfg) {
-    const age = Date.now() - (cfg.lastReportAt ?? 0);
-    if (age > STALE_MS) {
-      throw new ProviderError(`The Motion bridge has not reported for ${Math.round(age / 60000)} minutes. Is it running?`, 503);
-    }
     return (cfg.devices ?? []).map(normalize);
   },
 
   async command(cfg, device, action, value) {
-    if (Date.now() - (cfg.lastReportAt ?? 0) > STALE_MS) {
-      throw new ProviderError('The Motion bridge is offline, so the blind cannot be moved right now.', 503);
-    }
     if (action !== 'cover' && action !== 'setPosition') throw new ProviderError(`Motion blinds do not support "${action}".`, 400);
     const r = await queueAndWait('motion', { deviceId: device.providerId, action, value });
     if (!r.ok) throw new ProviderError(r.error, 504);

@@ -2,8 +2,8 @@
 // Create an app at https://developer-v4.enphase.com to get an API key, client id and client secret,
 // register the redirect URI shown on the card, then press Connect (OAuth 2.0 authorization code).
 // Every call needs the bearer token and the app's API key (`key` query parameter).
-// Quota: the free Watt plan allows about 1,000 calls a month, while the dashboard syncs every
-// 15 minutes, so results are cached in the server-only integration doc for `pollMinutes` (default 60).
+// Quota: the free Watt plan allows about 1,000 calls a month, and the dashboard can be
+// synced on demand at any time, so results are cached in the server-only integration doc for `pollMinutes` (default 60).
 import { logger } from 'firebase-functions';
 import { fetchJson, ProviderError } from '../lib/http.js';
 import { ensureAccessToken } from '../lib/oauth.js';

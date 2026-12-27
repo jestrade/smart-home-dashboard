@@ -20,6 +20,10 @@ an always-on computer at home (Mac, Raspberry Pi, mini PC…) and connects them 
 
 Blinds appear on the dashboard within a minute, named "Motion blind XXXX"; rename them with *Edit*.
 
+The bridge reports when it starts, when a blind moves, and when the dashboard asks: once a day with the
+scheduled sync, or when you press ↻. It checks for commands every 4 seconds, so the blinds respond
+right away. After updating this folder, restart the bridge.
+
 ## Keep it running
 
 On a Mac, the simplest is to leave a Terminal open. To start it automatically on a Raspberry Pi or

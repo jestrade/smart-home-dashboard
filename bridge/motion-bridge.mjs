@@ -3,8 +3,8 @@
 //
 // Runs on an always-on computer on the same network as the Motion gateway (Mac, Raspberry Pi…).
 // - Talks to the gateway over its local UDP API (the "Motion key" from the app never leaves home).
-// - Reports blind state to the dashboard every minute and whenever a blind moves.
-// - Polls the dashboard for commands (open / close / stop / position) and runs them.
+// - Reports blind state on startup, when a blind moves, and when the dashboard asks (daily or on demand).
+// - Polls the dashboard for commands (open / close / stop / position / refresh) and runs them.
 //
 // Usage:  node motion-bridge.mjs            (reads ./config.json, see config.example.json)
 // Needs Node.js 18+. No npm packages.
@@ -14,11 +14,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const MULTICAST = '238.0.0.18';
 const PORT_SEND = 32100; // gateway listens here
 const PORT_REPORT = 32101; // gateway multicasts reports / heartbeats here
-const REPORT_EVERY_MS = 60_000;
 const POLL_EVERY_MS = 4_000;
 const REFRESH_LIST_EVERY_MS = 10 * 60_000;
 
@@ -238,8 +237,9 @@ export async function run(cfg, { once = false } = {}) {
     const { commands } = await api(cfg, 'GET', 'commands');
     for (const c of commands) {
       try {
-        await gw.write(c.deviceId, toMotion(c.action, c.value));
-        log(`ran ${c.action} ${c.value ?? ''} on ${c.deviceId}`);
+        if (c.action === 'refresh') await cycle();
+        else await gw.write(c.deviceId, toMotion(c.action, c.value));
+        log(`ran ${c.action} ${c.value ?? ''} on ${c.deviceId ?? 'all blinds'}`);
         await api(cfg, 'POST', 'result', { id: c.id, ok: true, state: {} });
       } catch (e) {
         log(`command ${c.id} failed: ${e.message}`);
@@ -260,7 +260,6 @@ export async function run(cfg, { once = false } = {}) {
     }
   };
   setInterval(guard('poll', poll), POLL_EVERY_MS);
-  setInterval(guard('read', async () => { await gw.readAll(); await report(); }), REPORT_EVERY_MS);
   setInterval(guard('device list', () => gw.refreshDeviceList()), REFRESH_LIST_EVERY_MS);
   return { gw };
 }
