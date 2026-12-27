@@ -2,6 +2,7 @@ import dns from 'node:dns';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { defineString } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { db, FieldValue } from './lib/admin.js';
 import { accessStatusFor, assertMember, claimDashboard } from './lib/access.js';
@@ -10,7 +11,6 @@ import {
   ACTION_CAPABILITY,
   energyDay,
   getProvider,
-  HOME_TZ,
   loadConfig,
   runCommand,
   syncAll,
@@ -335,8 +335,10 @@ export const smartthingsWebhook = onRequest({ timeoutSeconds: 30, maxInstances: 
 });
 
 // Once a day, just after midnight at home so each day's energy starts from its own first reading.
-// Anything fresher is on demand (syncDevices).
-export const scheduledSync = onSchedule({ schedule: 'every day 00:05', timeZone: HOME_TZ, timeoutSeconds: 300 }, async () => {
+// Anything fresher is on demand (syncDevices). The time zone is a param because process.env does not
+// have it yet when the CLI reads the schedule at deploy time.
+const homeTimeZone = defineString('HOME_TZ', { default: 'UTC' });
+export const scheduledSync = onSchedule({ schedule: 'every day 00:05', timeZone: homeTimeZone, timeoutSeconds: 300 }, async () => {
   const results = await syncAll({ refresh: true });
   logger.info('scheduled sync', results);
   // Clean up abandoned OAuth attempts.
