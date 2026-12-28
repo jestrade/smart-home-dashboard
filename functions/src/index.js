@@ -19,8 +19,6 @@ import {
 } from './lib/service.js';
 import { providers } from './providers/index.js';
 import { confirm, staticResponse, verifySignature } from './lib/smartapp.js';
-import { authenticateBridge, hashToken, newBridgeToken, storeReport, storeResult, takeCommands } from './lib/bridge.js';
-import { sanitize as sanitizeMotion } from './providers/motion.js';
 import { cleanupSecurity, deniedCall, guardCall, guardRequest, strike, unblock } from './lib/guard.js';
 
 // Prefer IPv4 for outbound calls: Tuya rejects Cloud Run's IPv6 addresses (error 1114).
@@ -188,7 +186,7 @@ export const oauthCallback = onRequest({ timeoutSeconds: 60, maxInstances: 2 }, 
 export const syncDevices = callable('syncDevices', { timeoutSeconds: 120 }, async (req) => {
   await assertMember(req.auth);
   const provider = req.data?.provider;
-  return { results: provider ? [await syncProvider(provider, { refresh: true })] : await syncAll({ refresh: true }) };
+  return { results: provider ? [await syncProvider(provider)] : await syncAll() };
 });
 
 export const getEnergyDay = callable('getEnergyDay', { timeoutSeconds: 30, maxInstances: 2 }, async (req) => {
@@ -219,57 +217,6 @@ export const sendCommand = callable('sendCommand', { timeoutSeconds: 60 }, async
   if (checks[action] && !checks[action]()) throw new HttpsError('invalid-argument', `Invalid value for ${action}.`);
 
   return runCommand({ deviceId, action, value, email });
-});
-
-// ---------- home bridges (LAN-only devices such as Motion Blinds) ----------
-
-const BRIDGE_SANITIZERS = { motion: sanitizeMotion };
-
-/** Generates a new bridge token (shown once). Replaces any previous token. */
-export const createBridgeToken = callable('createBridgeToken', {}, async (req) => {
-  const email = await assertMember(req.auth);
-  const { provider } = req.data ?? {};
-  const p = getProvider(provider);
-  if (!p.bridge) throw new HttpsError('invalid-argument', `${provider} does not use a home bridge.`);
-  const token = newBridgeToken(provider);
-  await db.doc(`integrations/${provider}`).set(
-    { bridgeTokenHash: hashToken(token), bridgeTokenCreatedAt: FieldValue.serverTimestamp(), bridgeTokenCreatedBy: email },
-    { merge: true },
-  );
-  await writeStatus(provider, await loadConfig(provider), { lastError: null });
-  return { token, endpoint: `https://${REGION}-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/bridge/${provider}` };
-});
-
-/** The bridge's API: POST /<provider>/report, GET /<provider>/commands, POST /<provider>/result. */
-export const bridge = onRequest({ timeoutSeconds: 30, maxInstances: 2 }, async (req, res) => {
-  if (!(await guardRequest(req, res, 'bridge'))) return;
-  const [, provider, route] = (req.path ?? '').split('/');
-  if (!BRIDGE_SANITIZERS[provider] || !['report', 'commands', 'result'].includes(route)) {
-    await strike(req.clientIp, 'not-found', { endpoint: 'bridge', path: req.originalUrl, userAgent: req.headers['user-agent'] });
-    res.status(404).json({ error: 'Not found' });
-    return;
-  }
-  if (!(await authenticateBridge(req, provider))) {
-    await strike(req.clientIp, 'bad-token', { endpoint: 'bridge', path: req.originalUrl, userAgent: req.headers['user-agent'] });
-    res.status(401).json({ error: 'Invalid bridge token' });
-    return;
-  }
-  try {
-    if (route === 'report' && req.method === 'POST') {
-      const count = await storeReport(provider, req.body, BRIDGE_SANITIZERS[provider]);
-      await syncProvider(provider);
-      res.json({ ok: true, devices: count });
-    } else if (route === 'commands' && req.method === 'GET') {
-      res.json({ commands: await takeCommands(provider) });
-    } else if (route === 'result' && req.method === 'POST') {
-      res.json({ ok: await storeResult(provider, req.body ?? {}) });
-    } else {
-      res.status(405).json({ error: 'Method not allowed' });
-    }
-  } catch (e) {
-    logger.error(`bridge ${provider}/${route} failed`, e);
-    res.status(500).json({ error: 'Internal error' });
-  }
 });
 
 // ---------- SmartThings SmartApp webhook ----------
@@ -339,7 +286,7 @@ export const smartthingsWebhook = onRequest({ timeoutSeconds: 30, maxInstances: 
 // have it yet when the CLI reads the schedule at deploy time.
 const homeTimeZone = defineString('HOME_TZ', { default: 'UTC' });
 export const scheduledSync = onSchedule({ schedule: 'every day 00:05', timeZone: homeTimeZone, timeoutSeconds: 300 }, async () => {
-  const results = await syncAll({ refresh: true });
+  const results = await syncAll();
   logger.info('scheduled sync', results);
   // Clean up abandoned OAuth attempts.
   const stale = await db.collection('oauthStates').where('expiresAt', '<', Date.now()).get();

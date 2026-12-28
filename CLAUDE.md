@@ -1,6 +1,6 @@
 # Smart Home Dashboard
 
-React + Vite dashboard (`web/`) over Firebase Auth, Firestore and Cloud Functions (`functions/`) for Tuya, Volvo, Google Nest, Home Assistant and other providers. `bridge/` runs at home for LAN-only devices. See README.md for setup.
+React + Vite dashboard (`web/`) over Firebase Auth, Firestore and Cloud Functions (`functions/`) for Tuya, Volvo, Google Nest, Home Assistant and other providers. See README.md for setup.
 
 ## Commands
 

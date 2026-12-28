@@ -12,7 +12,7 @@ import { db, FieldValue } from './admin.js';
 
 const WINDOW_MS = 60_000;
 /** Requests per minute per IP, by endpoint. */
-export const LIMITS = { bridge: 90, smartthingsWebhook: 60, oauthCallback: 10, call: 120 };
+export const LIMITS = { smartthingsWebhook: 60, oauthCallback: 10, call: 120 };
 const STRIKES_TO_BLOCK = 3; // within STRIKE_WINDOW_MS
 const STRIKE_WINDOW_MS = 60 * 60_000;
 const BLOCK_MS = 24 * 60 * 60_000;

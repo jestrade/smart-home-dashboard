@@ -1,4 +1,4 @@
-export type ProviderId = 'tuya' | 'volvo' | 'google' | 'homeassistant' | 'wallbox' | 'smartthings' | 'imou' | 'solis' | 'motion'
+export type ProviderId = 'tuya' | 'volvo' | 'google' | 'homeassistant' | 'wallbox' | 'smartthings' | 'imou' | 'solis'
   | 'tesla' | 'byd' | 'volkswagen' | 'hyundai'
   | 'huawei' | 'solaredge' | 'enphase' | 'growatt';
 

@@ -119,19 +119,14 @@ function trackEnergy(d, prev) {
   };
 }
 
-/** `refresh` asks providers that keep a stored report (home bridges) for a new reading first. */
-export async function syncProvider(id, { refresh = false } = {}) {
+export async function syncProvider(id) {
   const p = getProvider(id);
-  let cfg = await loadConfig(id);
+  const cfg = await loadConfig(id);
   if (!isConnected(p, cfg)) {
     await writeStatus(id, cfg);
     return { provider: id, skipped: true };
   }
   try {
-    if (refresh && p.refresh) {
-      await p.refresh();
-      cfg = await loadConfig(id);
-    }
     const existing = await db.collection('devices').where('provider', '==', id).get();
     const previous = new Map(existing.docs.map((doc) => [doc.id, doc.data()]));
     const devices = (await p.listDevices(cfg, ctxFor(id))).map((d) => trackEnergy(d, previous.get(deviceDocId(id, d.providerId))));
@@ -165,8 +160,8 @@ export async function syncProvider(id, { refresh = false } = {}) {
   }
 }
 
-export async function syncAll(options) {
-  return Promise.all(Object.keys(providers).map((id) => syncProvider(id, options)));
+export async function syncAll() {
+  return Promise.all(Object.keys(providers).map((id) => syncProvider(id)));
 }
 
 export async function runCommand({ deviceId, action, value, email }) {

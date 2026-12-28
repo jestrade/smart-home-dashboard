@@ -141,7 +141,6 @@ function seed(): Device[] {
       periods: { day: { producedKwh: 3.2 }, month: { producedKwh: 74.6 }, year: { producedKwh: 3950 }, total: { producedKwh: 7310 } },
       reportedAt: new Date(Date.now() - 5 * 3600000).toISOString(),
     } }),
-    d({ id: 'motion_a1b2c3d4e5f60001', provider: 'motion', providerId: 'a1b2c3d4e5f60001', name: 'Motion blind 0001', type: 'cover', model: 'Roller blind', capabilities: ['cover', 'position'], prefs: { room: 'Living room', name: 'Living room blind' }, state: { position: 30, open: true, batteryVolts: 11.95 } }),
     d({ id: 'wallbox_1', provider: 'wallbox', providerId: '9988552', name: 'Pulsar Plus', type: 'charger', model: 'PLP1-M-2-4-9-002-F', suggestedRoom: 'Garage', capabilities: [], state: {
       statusCode: 194, statusLabel: 'Charging', statusGroup: 'charging', on: true, locked: false, chargingPowerKw: 7.2, chargingSpeed: 32,
       maxChargingCurrent: 32, maxAvailableCurrent: 32, currency: '€', energyPrice: 0.24,
@@ -166,7 +165,6 @@ export function createDemoBackend(): Backend {
     homeassistant: { provider: 'homeassistant', configured: true, connected: true, lastSyncAt: now(), deviceCount: 3, fieldsSet: ['baseUrl', 'token'] },
     smartthings: { provider: 'smartthings', configured: true, connected: true, lastSyncAt: now(), deviceCount: 2, fieldsSet: ['clientId', 'clientSecret'] },
     imou: { provider: 'imou', configured: true, connected: true, lastSyncAt: now(), deviceCount: 1, fieldsSet: ['appId', 'appSecret'] },
-    motion: { provider: 'motion', configured: true, connected: true, lastSyncAt: now(), deviceCount: 1, fieldsSet: [] },
     solis: { provider: 'solis', configured: true, connected: true, lastSyncAt: now(), deviceCount: 1, fieldsSet: ['keyId', 'keySecret'] },
     huawei: { provider: 'huawei', configured: true, connected: true, lastSyncAt: now(), deviceCount: 1, fieldsSet: ['userName', 'systemCode'] },
     solaredge: { provider: 'solaredge', configured: true, connected: true, lastSyncAt: now(), deviceCount: 1, fieldsSet: ['apiKey'] },
@@ -266,11 +264,11 @@ export function createDemoBackend(): Backend {
       await wait(200);
       const t = Date.now();
       return {
-        blocked: demoBlocked.map((ip, i) => ({ ip, until: t + (20 - i * 6) * 3600000, reason: i ? 'rate-limit · bridge' : 'probe · bridge', at: t - (4 + i) * 3600000 })),
+        blocked: demoBlocked.map((ip, i) => ({ ip, until: t + (20 - i * 6) * 3600000, reason: i ? 'rate-limit · oauthCallback' : 'probe · smartthingsWebhook', at: t - (4 + i) * 3600000 })),
         events: [
-          { id: 'e1', ip: '185.220.101.4', kind: 'probe', endpoint: 'bridge', path: '/wp-login.php', userAgent: 'Mozilla/5.0 zgrab/0.x', at: t - 4 * 3600000 },
-          { id: 'e2', ip: '185.220.101.4', kind: 'blocked', endpoint: 'probe · bridge', at: t - 4 * 3600000 },
-          { id: 'e3', ip: '45.155.205.9', kind: 'rate-limit', endpoint: 'bridge', path: '/motion/commands', userAgent: 'python-requests/2.31', at: t - 5 * 3600000 },
+          { id: 'e1', ip: '185.220.101.4', kind: 'probe', endpoint: 'smartthingsWebhook', path: '/wp-login.php', userAgent: 'Mozilla/5.0 zgrab/0.x', at: t - 4 * 3600000 },
+          { id: 'e2', ip: '185.220.101.4', kind: 'blocked', endpoint: 'probe · smartthingsWebhook', at: t - 4 * 3600000 },
+          { id: 'e3', ip: '45.155.205.9', kind: 'rate-limit', endpoint: 'oauthCallback', path: '/oauthCallback', userAgent: 'python-requests/2.31', at: t - 5 * 3600000 },
           { id: 'e4', ip: '102.89.33.18', kind: 'denied', endpoint: 'syncDevices', userAgent: 'curl/8.4', at: t - 26 * 3600000 },
         ].filter((e) => demoBlocked.includes(e.ip) || e.kind === 'denied'),
         appCheck: { verified: 0, missing: 0 },
@@ -299,7 +297,6 @@ export function createDemoBackend(): Backend {
       status[provider] = { provider, configured: true, connected: true, lastSyncAt: now(), deviceCount: 0, fieldsSet: Object.keys(config) };
       emit();
     },
-    createBridgeToken: async (provider) => ({ token: `${provider}_demo-token-not-real`, endpoint: `https://us-central1-YOUR-PROJECT.cloudfunctions.net/bridge/${provider}` }),
     connectUrl: async () => {
       throw new Error('Connecting accounts is disabled in demo mode.');
     },
